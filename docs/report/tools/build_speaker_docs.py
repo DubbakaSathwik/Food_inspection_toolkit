@@ -19,9 +19,6 @@ from build_report import add_runs, cell_margins, set_font, shade
 HERE = pathlib.Path(__file__).resolve().parent
 OUT = HERE.parent
 GREEN = RGBColor(0x3E, 0x52, 0x28)
-NOTE = ("[[Hosting as told by the team: the website is deployed on Netlify and the database is MongoDB Atlas (not Supabase). Please confirm where the FastAPI back-end runs – "
-        "the repository configuration (render.yaml) still points the API to Render.]]")
-
 
 def base_doc(margin=2.0, size=11):
     d = Document()
@@ -92,7 +89,7 @@ STACK = [
         ("TypeScript", "Types catch mistakes before the code runs; the API types are generated from the back-end's OpenAPI description (openapi-typescript).", "All front-end code is typed, so a changed API field breaks the build instead of breaking inspectors in the field."),
         ("Tailwind CSS 4", "Fast, consistent styling with design tokens; easy to make mobile-first layouts.", "Gives the green, calm design, the bottom tab bar on phones and the sidebar on desktop; no horizontal scrolling on any page."),
         ("Firebase JS SDK", "Handles Google sign-in safely in the browser without us storing passwords.", "Opens the Google pop-up, returns an ID token that the front-end attaches to every API request."),
-        ("Netlify", "Simple hosting for the website with HTTPS, a global CDN and automatic builds from GitHub.", "Serves the website to inspectors. Security headers and the content-security policy are applied to the site."),
+        ("Render (two web services)", "One simple platform for both the website and the API, with HTTPS, a free tier and automatic deploys from GitHub (only after the checks pass).", "crate-scan-web serves the Next.js website and crate-scan-api runs FastAPI. The website adds the security headers and content-security policy."),
     ]),
     ("Backend", [
         ("FastAPI (Python 3.12)", "Fast, async, and generates interactive API documentation and a typed OpenAPI contract automatically.", "About 78 API routes: inspections, photographs, AI reading, matching, rules, reports, admin, analytics, diagnostics, Ask AI."),
@@ -130,7 +127,6 @@ def build_report():
     d.sections[0].top_margin = d.sections[0].bottom_margin = Cm(1.6)
     para(d, "CRATE-SCAN – Project Details and Technology Report", 17, True, after=0, color=GREEN)
     para(d, "AI-Assisted Food Product Inspection Toolkit · MVSR Engineering College, Department of CSE (Allied)", 10.5, after=3)
-    para(d, NOTE, 9, after=4)
 
     h(d, "1. What the project is", 12, 2)
     para(d, "A Food Safety Inspector photographs a packaged food product. A vision AI model reads 22 label fields (product name, brand, manufacturer, FSSAI licence number, dates, batch, quantity, MRP, ingredients, nutrition, allergens, claims) with a confidence for each. "
@@ -138,7 +134,7 @@ def build_report():
             "**The AI only suggests; the inspector always decides.** The problem it solves: reading labels by hand is slow and inconsistent, and the evidence behind a decision is poorly documented.", 10.5, after=3)
 
     h(d, "2. How the whole system fits together", 12, 4)
-    for t in ["**Browser (Netlify):** the Next.js website. It signs the user in with Google through Firebase and sends the ID token with every API call. It never talks to the database or to the AI providers and holds no secrets.",
+    for t in ["**Browser (website on Render):** the Next.js website. It signs the user in with Google through Firebase and sends the ID token with every API call. It never talks to the database or to the AI providers and holds no secrets.",
               "**API (FastAPI):** verifies the token, loads the user record, checks the role and rate limits, then runs the workflow services. Code is layered: routers (HTTP) → services (business logic) → repositories (the only code that touches MongoDB).",
               "**MongoDB Atlas:** all data plus GridFS for photographs and reports. **Firebase:** identity only. **AI providers:** called by the API only, with keys stored only in the hosting environment.",
               "**Delivery:** GitHub Actions runs tests and scans on every change; the protected main branch deploys only after the checks pass."]:
@@ -153,13 +149,13 @@ def build_report():
     for t in ["**One language per side:** TypeScript in the browser and typed Python on the server, both with generated or strict types, so a wrong field name is caught by the build, not by an inspector.",
               "**Async end to end:** FastAPI, async PyMongo and httpx mean one slow AI call does not block other users on a small free server.",
               "**Managed services for the risky parts:** Firebase for identity and MongoDB Atlas for data, instead of writing our own password and storage code.",
-              "**Free-tier friendly:** every service we use (Netlify, Atlas, Firebase, Gemini, GitHub Actions) has a free tier, which suits a student project; the design copes with sleeping servers and provider limits.",
+              "**Free-tier friendly:** every service we use (Render, Atlas, Firebase, Gemini, GitHub Actions) has a free tier, which suits a student project; the design copes with sleeping servers and provider limits.",
               "**Testable:** each layer can be tested alone, and a deterministic fake AI provider lets the whole workflow run in automatic tests without paid keys."]:
         bullet(d, t, 10.5)
 
     h(d, "Deployment: how the application goes live", 12, 4)
     for t in ["**Code:** pushed to GitHub; pull requests must pass six checks before they reach the protected main branch.",
-              "**Website:** built from the frontend folder and published on Netlify with HTTPS; the site's address is added to Firebase authorised domains so Google sign-in works.",
+              "**Website and API:** a Render blueprint (render.yaml) defines two web services, crate-scan-web (Next.js) and crate-scan-api (FastAPI), both deployed automatically from main after the GitHub checks pass; the website's address is added to Firebase authorised domains so Google sign-in works.",
               "**Database:** MongoDB Atlas cluster with a least-privilege database user; migrations create validators and indexes; network access allows the hosting provider.",
               "**Secrets:** database string, Firebase service account and AI keys are stored only in the hosting provider's environment settings, never in the repository.",
               "**After deploying:** open the Diagnostics page to confirm the database, file storage, Firebase and every AI provider work, and that the client address seen by the rate limiter is correct."]:
@@ -221,7 +217,6 @@ def build_script():
     d = base_doc(2.0, 11)
     para(d, "CRATE-SCAN – Three-Person Presentation Script", 19, True, after=1, color=GREEN)
     para(d, "Read the text aloud. Person 1: introduction, problem, objectives (≈3 min). Person 2: what we built, how it works, how it will evolve (≈4 min). Person 3: back-end, frameworks, technology, quality and close (≈4 min).", 10.5, after=4)
-    para(d, NOTE, 9, after=6)
 
     def person(n, title):
         h(d, f"PERSON {n} – {title}", 14, 8)
@@ -255,7 +250,7 @@ def build_script():
          "measure and improve the AI's accuracy; and add assignment of inspections and supervisor review. Now my teammate will explain how the back-end works and the technology we used.")
 
     person(3, "Back-end, frameworks and technology")
-    part("Architecture", "The website runs on Netlify. It is built with Next.js 16 and React 19 in TypeScript, styled with Tailwind CSS. It signs users in with Firebase, gets a token, and sends that token with every request to our back-end. The browser never talks to the database or to the AI providers.")
+    part("Architecture", "The website and the API both run on Render, as two separate web services. The website is built with Next.js 16 and React 19 in TypeScript, styled with Tailwind CSS. It signs users in with Firebase, gets a token, and sends that token with every request to our back-end. The browser never talks to the database or to the AI providers.")
     part("The back-end", "The back-end is FastAPI on Python 3.12, with about 78 API routes. Pydantic version 2 validates every request strictly, so unknown fields are rejected. The code is layered: routers handle HTTP, services hold the business logic, and repositories are the only code that touches the database. "
          "An automated test fails the build if a router breaks that rule. For every request, the API verifies the Firebase token, loads the user's record, checks the role, and applies rate limits.")
     part("Database", "Our database is MongoDB Atlas, not an SQL database or Supabase. We chose it because one inspection is naturally a nested document: photographs, 22 fields with the AI value, the inspector's value and the confidence, findings, and the decision. "
